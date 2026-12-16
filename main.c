@@ -12,10 +12,11 @@
 #include <stdio.h>
 #include <math.h>
 #include <locale.h>
-#include <stdlib.h>
 
 #define EPS 1e-9
 #define GRAPH_WIDTH 60
+#define GRAPH_MIN -10.0
+#define GRAPH_MAX 10.0
 
 // Указатель на функцию
 typedef double (*Function)(double);
@@ -25,23 +26,35 @@ double func_y(double x);
 double func_v(double x);
 
 int count_points(double xmin, double xmax, double dx, int interval);
-int print_table(double x[], double y[], int n);
-int print_graph(double x[], double y[], int n);
+
+int print_table(Function func, double xmin, double dx,
+                int n, int interval);
+
+int print_graph(Function func, double xmin, double dx,
+                int n, int interval);
+
 int clear_input();
 
 int main()
 {
     int choice, action, interval;
-    int n, i, result;
+    int n, result;
     double xmin, xmax, dx, x;
 
-    double *x_values, *y_values;
     Function func;
 
     setlocale(LC_ALL, "RUS");
 
-    printf("Программа табулирования функций\n");
+    printf("====================================\n");
+    printf("  ПРОГРАММА ТАБУЛИРОВАНИЯ ФУНКЦИЙ\n");
+    printf("====================================\n");
     printf("Вариант 26\n");
+    printf("Программа предназначена для:\n");
+    printf("- вычисления функции Y(x) и V(x);\n");
+    printf("- вывода таблицы значений;\n");
+    printf("- построения графика;\n");
+    printf("- вычисления функции в отдельной точке.\n");
+    printf("====================================\n");
 
     do
     {
@@ -88,7 +101,7 @@ int main()
             continue;
         }
 
-        // Вычисление в отдельной точке
+        // Вычисление функции в отдельной точке
         if (action == 3)
         {
             printf("Введите x: ");
@@ -112,7 +125,7 @@ int main()
             continue;
         }
 
-        printf("\nВыберите промежуток:\n");
+        printf("\nВыберите вид промежутка:\n");
         printf("1 - [xmin; xmax]\n");
         printf("2 - (xmin; xmax)\n");
         printf("3 - [xmin; xmax)\n");
@@ -159,47 +172,12 @@ int main()
             continue;
         }
 
-        // Создание массивов
-        x_values = malloc(n * sizeof(double));
-        y_values = malloc(n * sizeof(double));
-
-        if (x_values == NULL || y_values == NULL)
-        {
-            printf("Ошибка выделения памяти.\n");
-            free(x_values);
-            free(y_values);
-            continue;
-        }
-
-        // Вычисление значений функции
-        i = 0;
-
-        for (int j = 0; ; j++)
-        {
-            x = xmin + j * dx;
-
-            if (x > xmax + EPS * fmax(1.0, fabs(xmax)))
-                break;
-
-            if ((interval == 2 || interval == 4) && j == 0)
-                continue;
-
-            if ((interval == 2 || interval == 3) &&
-                fabs(x - xmax) <= EPS * fmax(1.0, fabs(xmax)))
-                continue;
-
-            x_values[i] = x;
-            y_values[i] = func(x);
-            i++;
-        }
+        printf("\nКоличество точек: %d\n", n);
 
         if (action == 1)
-            print_table(x_values, y_values, n);
+            print_table(func, xmin, dx, n, interval);
         else
-            print_graph(x_values, y_values, n);
-
-        free(x_values);
-        free(y_values);
+            print_graph(func, xmin, dx, n, interval);
 
     } while (1);
 
@@ -214,17 +192,16 @@ double func_y(double x)
     return x * atan(x) - log(sqrt(1 + x * x));
 }
 
-// Функция V(x)
+// Кусочная функция V(x)
 double func_v(double x)
 {
     if (x <= -1)
         return (1 + fabs(x)) / cbrt(1 + x + x * x);
-
-    if (x < 0)
+    else if (x < 0)
         return 2 * log(1 + x * x) +
                x * (1 + pow(cos(x), 4));
-
-    return pow(1 + x, 3.0 / 5.0);
+    else
+        return pow(1 + x, 3.0 / 5.0);
 }
 
 // Подсчёт количества точек
@@ -254,69 +231,79 @@ int count_points(double xmin, double xmax, double dx, int interval)
     return n;
 }
 
-// Вывод таблицы
-int print_table(double x[], double y[], int n)
+// Вывод таблицы без массивов
+int print_table(Function func, double xmin, double dx,
+                int n, int interval)
 {
-    int i;
+    int i, j = 0;
+    double x;
+    double xmax;
+    double eps;
 
     printf("\n       Таблица значений\n");
     printf("------------------------------------\n");
     printf("|       x       |       f(x)       |\n");
     printf("------------------------------------\n");
 
-    for (i = 0; i < n; i++)
-        printf("| %13.6f | %16.6f |\n", x[i], y[i]);
+    // Вывод значений по количеству точек
+    for (i = 0; j < n; i++)
+    {
+        x = xmin + i * dx;
+
+        if ((interval == 2 || interval == 4) && i == 0)
+            continue;
+
+        printf("| %13.6f | %16.6f |\n", x, func(x));
+        j++;
+    }
 
     printf("------------------------------------\n");
 
     return 0;
 }
 
-// Построение графика
-int print_graph(double x[], double y[], int n)
+// Построение графика без массивов
+// Каждое значение функции вычисляется один раз
+int print_graph(Function func, double xmin, double dx,
+                int n, int interval)
 {
-    int i, j;
+    int i, j, k = 0;
     int point_col, axis_col;
+    double x, y;
 
-    double ymin = y[0];
-    double ymax = y[0];
+    axis_col = (int)(
+        (0.0 - GRAPH_MIN) /
+        (GRAPH_MAX - GRAPH_MIN) *
+        (GRAPH_WIDTH - 1) + 0.5
+    );
 
-    // Поиск минимального и максимального значения
-    for (i = 1; i < n; i++)
+    printf("\nГрафик функции\n");
+    printf("Масштаб по вертикальной оси: от %.0f до %.0f\n\n",
+           GRAPH_MIN, GRAPH_MAX);
+
+    for (i = 0; k < n; i++)
     {
-        if (y[i] < ymin)
-            ymin = y[i];
+        x = xmin + i * dx;
 
-        if (y[i] > ymax)
-            ymax = y[i];
-    }
+        if ((interval == 2 || interval == 4) && i == 0)
+            continue;
 
-    if (ymin > 0 || ymax < 0)
-        axis_col = -1;
-    else if (ymax - ymin < EPS)
-        axis_col = GRAPH_WIDTH / 2;
-    else
-        axis_col = (int)(
-            (0 - ymin) / (ymax - ymin) *
+        // Одно вычисление функции для текущей точки
+        y = func(x);
+
+        point_col = (int)(
+            (y - GRAPH_MIN) /
+            (GRAPH_MAX - GRAPH_MIN) *
             (GRAPH_WIDTH - 1) + 0.5
         );
 
-    printf("\nГрафик функции\n");
-    printf("Минимум: %f\n", ymin);
-    printf("Максимум: %f\n\n", ymax);
+        if (point_col < 0)
+            point_col = 0;
 
-    // Построение графика по готовым значениям
-    for (i = 0; i < n; i++)
-    {
-        if (ymax - ymin < EPS)
-            point_col = GRAPH_WIDTH / 2;
-        else
-            point_col = (int)(
-                (y[i] - ymin) / (ymax - ymin) *
-                (GRAPH_WIDTH - 1) + 0.5
-            );
+        if (point_col >= GRAPH_WIDTH)
+            point_col = GRAPH_WIDTH - 1;
 
-        printf("%10.4f : ", x[i]);
+        printf("%10.4f : ", x);
 
         for (j = 0; j < GRAPH_WIDTH; j++)
         {
@@ -329,6 +316,8 @@ int print_graph(double x[], double y[], int n)
         }
 
         printf("\n");
+
+        k++;
     }
 
     return 0;
