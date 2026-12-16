@@ -25,36 +25,38 @@ typedef double (*Function)(double);
 double func_y(double x);
 double func_v(double x);
 
-int count_points(double xmin, double xmax, double dx, int interval);
+int point_allowed(double x, double xmin, double xmax,
+                  int i, int interval);
 
-int print_table(Function func, double xmin, double dx,
-                int n, int interval);
+int count_points(double xmin, double xmax,
+                 double dx, int interval);
 
-int print_graph(Function func, double xmin, double dx,
-                int n, int interval);
+int print_table(Function func, double xmin, double xmax,
+                double dx, int n, int interval);
 
-int clear_input();
+int print_graph(Function func, double xmin, double xmax,
+                double dx, int n, int interval);
 
 int main()
 {
     int choice, action, interval;
-    int n, result;
+    int n;
     double xmin, xmax, dx, x;
 
     Function func;
 
     setlocale(LC_ALL, "RUS");
 
-    printf("====================================\n");
-    printf("  ПРОГРАММА ТАБУЛИРОВАНИЯ ФУНКЦИЙ\n");
-    printf("====================================\n");
-    printf("Вариант 26\n");
+    printf("========================================\n");
+    printf("     ПРОГРАММА ТАБУЛИРОВАНИЯ ФУНКЦИЙ\n");
+    printf("========================================\n");
+    printf("Вариант 26\n\n");
     printf("Программа предназначена для:\n");
-    printf("- вычисления функции Y(x) и V(x);\n");
-    printf("- вывода таблицы значений;\n");
-    printf("- построения графика;\n");
+    printf("- вычисления функций Y(x) и V(x);\n");
+    printf("- построения таблицы значений;\n");
+    printf("- построения графика функции;\n");
     printf("- вычисления функции в отдельной точке.\n");
-    printf("====================================\n");
+    printf("========================================\n");
 
     do
     {
@@ -64,65 +66,53 @@ int main()
         printf("0 - Выход\n");
         printf("Ваш выбор: ");
 
-        result = scanf("%d", &choice);
+        scanf("%d", &choice);
 
-        if (result != 1)
+        switch (choice)
         {
-            printf("Ошибка ввода.\n");
-            clear_input();
-            continue;
+            case 0:
+                break;
+
+            case 1:
+                func = func_y;
+                break;
+
+            case 2:
+                func = func_v;
+                break;
+
+            default:
+                printf("Неверный выбор.\n");
+                continue;
         }
 
         if (choice == 0)
             break;
 
-        if (choice == 1)
-            func = func_y;
-        else if (choice == 2)
-            func = func_v;
-        else
-        {
-            printf("Неверный выбор.\n");
-            continue;
-        }
-
         printf("\nВыберите действие:\n");
-        printf("1 - Таблица\n");
+        printf("1 - Таблица значений\n");
         printf("2 - График\n");
-        printf("3 - Вычисление в точке\n");
+        printf("3 - Вычисление в отдельной точке\n");
         printf("Ваш выбор: ");
 
-        result = scanf("%d", &action);
+        scanf("%d", &action);
 
-        if (result != 1)
+        switch (action)
         {
-            printf("Ошибка ввода.\n");
-            clear_input();
-            continue;
-        }
+            case 1:
+            case 2:
+                break;
 
-        // Вычисление функции в отдельной точке
-        if (action == 3)
-        {
-            printf("Введите x: ");
+            case 3:
+                printf("Введите x: ");
+                scanf("%lf", &x);
 
-            result = scanf("%lf", &x);
-
-            if (result != 1)
-            {
-                printf("Ошибка ввода.\n");
-                clear_input();
+                printf("Результат: %.6f\n", func(x));
                 continue;
-            }
 
-            printf("Результат: %.6f\n", func(x));
-            continue;
-        }
-
-        if (action != 1 && action != 2)
-        {
-            printf("Неверный выбор.\n");
-            continue;
+            default:
+                printf("Неверный выбор.\n");
+                continue;
         }
 
         printf("\nВыберите вид промежутка:\n");
@@ -132,31 +122,23 @@ int main()
         printf("4 - (xmin; xmax]\n");
         printf("Ваш выбор: ");
 
-        result = scanf("%d", &interval);
+        scanf("%d", &interval);
 
-        if (result != 1)
+        switch (interval)
         {
-            printf("Ошибка ввода.\n");
-            clear_input();
-            continue;
+            case 1:
+            case 2:
+            case 3:
+            case 4:
+                break;
+
+            default:
+                printf("Неверный выбор.\n");
+                continue;
         }
 
-        if (interval < 1 || interval > 4)
-        {
-            printf("Неверный выбор.\n");
-            continue;
-        }
-
-        printf("Введите xmin, xmax и dx: ");
-
-        result = scanf("%lf %lf %lf", &xmin, &xmax, &dx);
-
-        if (result != 3)
-        {
-            printf("Ошибка ввода.\n");
-            clear_input();
-            continue;
-        }
+        printf("\nВведите xmin, xmax и dx: ");
+        scanf("%lf %lf %lf", &xmin, &xmax, &dx);
 
         if (xmin >= xmax || dx <= 0)
         {
@@ -164,6 +146,7 @@ int main()
             continue;
         }
 
+        // Подсчёт количества точек
         n = count_points(xmin, xmax, dx, interval);
 
         if (n <= 0)
@@ -174,10 +157,11 @@ int main()
 
         printf("\nКоличество точек: %d\n", n);
 
+        // Вывод таблицы или графика
         if (action == 1)
-            print_table(func, xmin, dx, n, interval);
+            print_table(func, xmin, xmax, dx, n, interval);
         else
-            print_graph(func, xmin, dx, n, interval);
+            print_graph(func, xmin, xmax, dx, n, interval);
 
     } while (1);
 
@@ -197,79 +181,105 @@ double func_v(double x)
 {
     if (x <= -1)
         return (1 + fabs(x)) / cbrt(1 + x + x * x);
+
     else if (x < 0)
         return 2 * log(1 + x * x) +
                x * (1 + pow(cos(x), 4));
+
     else
         return pow(1 + x, 3.0 / 5.0);
 }
 
+// Проверка принадлежности точки промежутку
+int point_allowed(double x, double xmin, double xmax,
+                  int i, int interval)
+{
+    double eps = EPS * fmax(1.0,
+                            fmax(fabs(xmin), fabs(xmax)));
+
+    if (x > xmax + eps)
+        return 0;
+
+    // Исключение левой границы
+    if ((interval == 2 || interval == 4) && i == 0)
+        return 0;
+
+    // Исключение правой границы
+    if ((interval == 2 || interval == 3) &&
+        fabs(x - xmax) <= eps)
+        return 0;
+
+    return 1;
+}
+
 // Подсчёт количества точек
-int count_points(double xmin, double xmax, double dx, int interval)
+int count_points(double xmin, double xmax,
+                 double dx, int interval)
 {
     int i, n = 0;
     double x;
-    double eps = EPS * fmax(1.0, fabs(xmax));
 
     for (i = 0; ; i++)
     {
         x = xmin + i * dx;
 
-        if (x > xmax + eps)
+        if (x > xmax + EPS *
+            fmax(1.0, fmax(fabs(xmin), fabs(xmax))))
             break;
 
-        if ((interval == 2 || interval == 4) && i == 0)
-            continue;
-
-        if ((interval == 2 || interval == 3) &&
-            fabs(x - xmax) <= eps)
-            continue;
-
-        n++;
+        if (point_allowed(x, xmin, xmax, i, interval))
+            n++;
     }
 
     return n;
 }
 
-// Вывод таблицы без массивов
-int print_table(Function func, double xmin, double dx,
-                int n, int interval)
+// Вывод таблицы значений
+int print_table(Function func, double xmin, double xmax,
+                double dx, int n, int interval)
 {
     int i, j = 0;
-    double x;
-    double xmax;
-    double eps;
+    double x, y;
+    double eps = EPS * fmax(1.0,
+                            fmax(fabs(xmin), fabs(xmax)));
 
-    printf("\n       Таблица значений\n");
-    printf("------------------------------------\n");
-    printf("|       x       |       f(x)       |\n");
-    printf("------------------------------------\n");
+    printf("\n          ТАБЛИЦА ЗНАЧЕНИЙ\n");
+    printf("--------------------------------------\n");
+    printf("|       x       |       f(x)         |\n");
+    printf("--------------------------------------\n");
 
-    // Вывод значений по количеству точек
     for (i = 0; j < n; i++)
     {
         x = xmin + i * dx;
 
-        if ((interval == 2 || interval == 4) && i == 0)
+        if (!point_allowed(x, xmin, xmax, i, interval))
             continue;
 
-        printf("| %13.6f | %16.6f |\n", x, func(x));
+        // Уточнение значения правой границы
+        if (fabs(x - xmax) <= eps)
+            x = xmax;
+
+        y = func(x);
+
+        printf("| %13.6f | %18.6f |\n", x, y);
+
         j++;
     }
 
-    printf("------------------------------------\n");
+    printf("--------------------------------------\n");
 
     return 0;
 }
 
-// Построение графика без массивов
-// Каждое значение функции вычисляется один раз
-int print_graph(Function func, double xmin, double dx,
-                int n, int interval)
+// Построение графика
+int print_graph(Function func, double xmin, double xmax,
+                double dx, int n, int interval)
 {
     int i, j, k = 0;
     int point_col, axis_col;
     double x, y;
+    double eps = EPS * fmax(1.0,
+                            fmax(fabs(xmin), fabs(xmax)));
 
     axis_col = (int)(
         (0.0 - GRAPH_MIN) /
@@ -277,18 +287,21 @@ int print_graph(Function func, double xmin, double dx,
         (GRAPH_WIDTH - 1) + 0.5
     );
 
-    printf("\nГрафик функции\n");
-    printf("Масштаб по вертикальной оси: от %.0f до %.0f\n\n",
+    printf("\n             ГРАФИК ФУНКЦИИ\n");
+    printf("Вертикальный масштаб: от %.0f до %.0f\n\n",
            GRAPH_MIN, GRAPH_MAX);
 
     for (i = 0; k < n; i++)
     {
         x = xmin + i * dx;
 
-        if ((interval == 2 || interval == 4) && i == 0)
+        if (!point_allowed(x, xmin, xmax, i, interval))
             continue;
 
-        // Одно вычисление функции для текущей точки
+        if (fabs(x - xmax) <= eps)
+            x = xmax;
+
+        // Функция вычисляется один раз для каждой точки
         y = func(x);
 
         point_col = (int)(
@@ -318,16 +331,6 @@ int print_graph(Function func, double xmin, double dx,
         printf("\n");
 
         k++;
-    }
-
-    return 0;
-}
-
-// Очистка ввода
-int clear_input()
-{
-    while (getchar() != '\n')
-    {
     }
 
     return 0;
